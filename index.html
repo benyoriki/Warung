@@ -12,12 +12,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="store">
+<script src="splash.js"></script>
 <header class="site-header">
   <div class="topline"><div class="wrap"><span id="hours"></span><span id="addr"></span></div></div>
   <div class="wrap head-row">
     <a class="brand" href="#" data-act="home"><img id="logo" alt="" width="44" height="44"><span><b class="store-name">Warung Sembako</b><small>Minimarket UMKM</small></span></a>
     <form class="search" role="search" id="search-form">
-      <input type="search" id="q" placeholder="Cari beras, minyak, mie instan…" autocomplete="off" aria-label="Cari produk">
+      <input type="search" id="q" placeholder="Cari beras, minyak, mie instan…" autocomplete="off" aria-label="Cari produk" list="q-list"><datalist id="q-list"></datalist>
       <button type="submit" aria-label="Cari"></button>
     </form>
     <div class="head-actions">
@@ -68,7 +69,7 @@
     <div><b class="store-name">Warung Sembako</b><p id="tagline"></p></div>
     <div><h4>Toko</h4><p id="f-addr"></p><p id="f-hours"></p></div>
     <div><h4>Lainnya</h4><a href="./login.html">Login petugas toko</a><button class="linklike" data-act="orders">Status pesanan</button></div>
-    <div><h4>Versi demo</h4><p>Data hanya tersimpan di browser perangkat ini dan tidak tersinkron ke perangkat lain.</p><p>Website Developer <b>benyoriki.com</b></p></div>
+    <div><h4>Versi demo</h4><p>Data hanya tersimpan di browser perangkat ini dan tidak tersinkron ke perangkat lain.</p><p id="storage-status"></p><p>Website Developer <b>benyoriki.com</b></p></div>
   </div>
 </footer>
 

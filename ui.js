@@ -195,8 +195,13 @@ function bootApp(start) {
     if (DB.isVolatile()) {
       const n = document.createElement('div');
       n.className = 'temp-note';
-      n.innerHTML = '<span><b>Mode pratinjau:</b> penyimpanan browser penuh atau diblokir. Data hanya sementara.</span><button type="button" aria-label="Tutup">✕</button>';
-      n.querySelector('button').onclick = () => n.remove();
+      const info = DB.storageInfo();
+      n.innerHTML = `<span><b>${info.label}.</b> Data belum tersimpan permanen${info.error ? ' (' + info.error + ')' : ''}. Unduh backup sebelum menutup tab.</span><button type="button" data-save>Simpan permanen</button><button type="button" aria-label="Tutup">✕</button>`;
+      n.querySelector('[data-save]').onclick = () => {
+        if (!confirm('Ganti data permanen lama dengan data yang tampil sekarang?')) return;
+        if (DB.makePermanent()) location.reload(); else alert('Masih gagal: penyimpanan penuh atau diblokir.');
+      };
+      n.querySelector('[aria-label=Tutup]').onclick = () => n.remove();
       document.body.appendChild(n);
     }
     start();

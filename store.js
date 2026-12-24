@@ -16,11 +16,11 @@
     return `<article class="card">
       <button class="thumb" data-act="detail" data-id="${esc(p.id)}" aria-label="Detail ${esc(p.name)}">
         <img src="${esc(Art.product(p))}" alt="${esc(p.name)}" loading="lazy">
-        ${pct ? `<span class="badge promo">-${pct}%</span>` : rank ? `<span class="badge rank">#${rank}</span>` : p.featured ? '<span class="badge special">Pilihan</span>' : ''}
+        ${pct ? `<span class="badge promo">-${pct}%</span>` : rank ? `<span class="badge rank">Terlaris #${rank}</span>` : p.featured ? '<span class="badge special">Pilihan</span>' : ''}
       </button>
       <div class="info">
         <h3 data-act="detail" data-id="${esc(p.id)}">${esc(p.name)}</h3>
-        <small class="muted">${stock ? `Stok ${stock} ${esc(p.unit)}` : '<span class="danger-text">Stok habis</span>'}</small>
+        <small class="muted">${p.size ? esc(p.size) + ', ' : ''}${stock ? `stok ${stock} ${esc(p.unit)}` : '<span class="danger-text">Stok habis</span>'}</small>
         <div class="price"><b>${rupiah(price)}</b>${pct ? `<s>${rupiah(p.sellingPrice)}</s>` : ''}</div>
         ${qty ? qtyControl(p.id, qty, stock) : `<button class="btn primary sm block" data-act="add" data-id="${esc(p.id)}" ${stock ? '' : 'disabled'}>${stock ? '+ Keranjang' : 'Habis'}</button>`}
       </div></article>`;
@@ -28,6 +28,7 @@
 
   // ---------- bagian halaman ----------
   function renderShell() {
+    initExtrasOnce();
     const s = DB.settings();
     document.title = `${s.storeName} — ${s.tagline}`;
     document.querySelectorAll('.store-name').forEach(e => { e.textContent = s.storeName; });
@@ -263,6 +264,25 @@
     const s = DB.settings();
     UI.modal('Tentang Kami', `<p>${esc(s.about)}</p><p><b>Alamat:</b> ${esc(s.address)}<br><b>Jam:</b> ${esc(s.openHours)}</p><h4>Cabang</h4><ul class="mini">${branches().map(b => `<li><span><b>${esc(b.name)}</b><br>${esc(b.address)}</span></li>`).join('')}</ul><a class="btn primary block" target="_blank" rel="noopener" href="${esc(Sales.waLink(s.whatsapp, 'Halo'))}">Hubungi via WhatsApp</a>`);
   }
+
+  // Saran pencarian (riwayat + produk) dan status penyimpanan.
+  function initExtras() {
+    const q = document.getElementById('q'), list = document.getElementById('q-list');
+    const fill = () => {
+      const words = [...Store.get('search_history', []), 'Beras', 'Minyak goreng', 'Mie instan', ...Catalog.sellable().map(p => p.name)];
+      list.innerHTML = [...new Set(words)].map(w => `<option value="${esc(w)}"></option>`).join('');
+    };
+    q.addEventListener('focus', fill);
+    document.getElementById('search-form').addEventListener('submit', () => {
+      const v = q.value.trim();
+      if (v) Store.set('search_history', [v, ...Store.get('search_history', []).filter(x => x !== v)].slice(0, 6));
+    });
+    const i = DB.storageInfo();
+    document.getElementById('storage-status').textContent = `${i.label}. Terpakai ${Math.round(i.own / 1024)} rb karakter dari total ${Math.round(i.total / 1024)} rb di domain ini.`;
+  }
+
+  let extrasReady = false;
+  const initExtrasOnce = () => { if (!extrasReady) { extrasReady = true; initExtras(); } };
 
   function setQty(id, delta) {
     if (!UI.attempt(() => CustomerCart.add(id, delta, branchId()))) return;

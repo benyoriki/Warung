@@ -21,6 +21,31 @@ const Safe = (() => {
   const dropTemp = k => { mem.delete(k); try { sessionStorage.removeItem(k); } catch (e) { /* abaikan */ } };
   return {
     isTemp: k => temp(k) !== null,
+    /** Salinan sementara dipindah ke localStorage bila tidak menimpa data lain. */
+    promote(k) {
+      const t = temp(k);
+      try { if (t !== null && localStorage.getItem(k) === null) { localStorage.setItem(k, t); dropTemp(k); } } catch (e) { /* tetap sementara */ }
+    },
+    status(k) {
+      if (mem.has(k)) return 'memory';
+      if (temp(k) !== null) return 'session';
+      try { return localStorage.getItem(k) !== null ? 'permanent' : 'failed'; } catch (e) { return 'failed'; }
+    },
+    /** Uji set/get/remove dan hitung pemakaian (kuota dibagi semua situs pada domain yang sama). */
+    probe() {
+      const r = { ok: false, error: '', total: 0, own: 0 };
+      try {
+        const k = PREFIX + 'probe';
+        localStorage.setItem(k, '1'); r.ok = localStorage.getItem(k) === '1'; localStorage.removeItem(k);
+      } catch (e) { r.error = e.name; }
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i), n = k.length + localStorage.getItem(k).length;
+          r.total += n; if (k.startsWith(PREFIX)) r.own += n;
+        }
+      } catch (e) { /* diblokir */ }
+      return r;
+    },
     get(k) {
       const t = temp(k);
       if (t !== null) return t;
@@ -162,6 +187,7 @@ const DB = (() => {
 
   function load() {
     if (cache) return cache;
+    Safe.promote(DB_KEY);
     const raw = Safe.get(DB_KEY);
     volatile = Safe.isTemp(DB_KEY);
     if (raw) {
@@ -202,6 +228,14 @@ const DB = (() => {
   const find = (c, id) => load()[c].find(r => r.id === id) || null;
   const settings = () => load().settings;
 
+  function storageInfo() {
+    const status = Safe.status(DB_KEY), p = Safe.probe();
+    const label = { permanent: 'Penyimpanan permanen aktif', session: 'Penyimpanan sesi sementara', memory: 'Penyimpanan memori sementara', failed: 'Penyimpanan gagal' }[status];
+    return { status, label, ...p };
+  }
+  /** Hanya dipanggil setelah pengguna setuju menimpa data permanen lama. */
+  const makePermanent = () => Safe.save(DB_KEY, JSON.stringify(load())) && !(volatile = false);
+
   function exportJSON() { return JSON.stringify({ app: 'WARUNG_SEMBAKO', exportedAt: new Date().toISOString(), data: load() }); }
 
   function importJSON(text) {
@@ -231,5 +265,5 @@ const DB = (() => {
     if (e.key === DB_KEY) { cache = null; document.dispatchEvent(new CustomEvent('db:external')); }
   });
 
-  return { isVolatile: () => volatile, load, tx, get, find, settings, uid, exportJSON, importJSON, reset, usage, COLLECTIONS };
+  return { isVolatile: () => volatile, load, tx, get, find, settings, uid, exportJSON, storageInfo, makePermanent, importJSON, reset, usage, COLLECTIONS };
 })();
