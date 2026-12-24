@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warung Sembako — Belanja Hemat, Lengkap, Praktis Setiap Hari</title>
+<meta name="description" content="Warung Sembako: beras, minyak, gula, mie instan, dan kebutuhan harian. Pesan online, ambil di toko atau diantar.">
+<meta name="theme-color" content="#047857">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="store">
+<header class="site-header">
+  <div class="topline"><div class="wrap"><span id="hours"></span><span id="addr"></span></div></div>
+  <div class="wrap head-row">
+    <a class="brand" href="#" data-act="home"><img id="logo" alt="" width="44" height="44"><span><b class="store-name">Warung Sembako</b><small>Minimarket UMKM</small></span></a>
+    <form class="search" role="search" id="search-form">
+      <input type="search" id="q" placeholder="Cari beras, minyak, mie instan…" autocomplete="off" aria-label="Cari produk">
+      <button type="submit" aria-label="Cari"></button>
+    </form>
+    <div class="head-actions">
+      <button class="icon-btn" data-act="theme" aria-label="Ganti tema terang/gelap"></button>
+      <button class="head-link" data-act="account"><span id="ic-user"></span><span id="account-label">Masuk</span></button>
+      <button class="icon-btn cart-btn" data-act="cart" aria-label="Keranjang"><span id="ic-cart"></span><b class="count" id="cart-count" hidden></b></button>
+    </div>
+  </div>
+  <nav class="greenbar">
+    <div class="wrap">
+      <button data-act="categories" id="cat-menu-btn">Kategori</button>
+      <button data-act="filter" data-value="promo">Promo</button>
+      <button data-act="filter" data-value="terlaris">Produk Terlaris</button>
+      <button data-act="filter" data-value="terbaru">Produk Terbaru</button>
+      <button data-act="about">Tentang Kami</button>
+      <button data-act="orders">Cek Pesanan</button>
+      <a class="wa" id="wa-link" target="_blank" rel="noopener">Chat WA</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="hero" aria-label="Promo"></section>
+  <section class="cats" id="cats" aria-label="Kategori"></section>
+  <div id="home-sections"></div>
+
+  <section class="section" id="catalog">
+    <div class="section-head"><h2 id="catalog-title">Semua Produk</h2><span class="muted" id="result-count"></span></div>
+    <div class="filters">
+      <select id="f-cat" aria-label="Kategori"></select>
+      <select id="f-price" aria-label="Rentang harga">
+        <option value="">Semua harga</option><option value="0-10000">Di bawah 10rb</option><option value="10000-25000">10rb – 25rb</option><option value="25000-50000">25rb – 50rb</option><option value="50000-">Di atas 50rb</option>
+      </select>
+      <select id="f-sort" aria-label="Urutkan">
+        <option value="">Paling sesuai</option><option value="low">Harga termurah</option><option value="high">Harga termahal</option><option value="new">Produk terbaru</option><option value="sold">Terlaris</option>
+      </select>
+      <label class="chip"><input type="checkbox" id="f-promo"> Promo saja</label>
+      <label class="chip"><input type="checkbox" id="f-stock"> Stok tersedia</label>
+      <button class="btn ghost sm" data-act="reset-filter">Reset</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="center"><button class="btn outline" data-act="more" id="more">Muat lebih banyak</button></div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div><b class="store-name">Warung Sembako</b><p id="tagline"></p></div>
+    <div><h4>Toko</h4><p id="f-addr"></p><p id="f-hours"></p></div>
+    <div><h4>Lainnya</h4><a href="./login.html">Login petugas toko</a><button class="linklike" data-act="orders">Status pesanan</button></div>
+    <div><h4>Versi demo</h4><p>Data hanya tersimpan di browser perangkat ini dan tidak tersinkron ke perangkat lain.</p><p>Website Developer <b>benyoriki.com</b></p></div>
+  </div>
+</footer>
+
+<button class="float-cart" data-act="cart" id="float-cart" hidden></button>
+<nav class="bottom-nav" aria-label="Navigasi bawah">
+  <button data-act="home" data-nav="home">Beranda</button>
+  <button data-act="categories" data-nav="categories">Kategori</button>
+  <button data-act="cart" data-nav="cart">Keranjang<b class="count" id="cart-count-m" hidden></b></button>
+  <button data-act="orders" data-nav="orders">Pesanan</button>
+  <button data-act="account" data-nav="account">Akun</button>
+</nav>
+
+<script src="catalog.js"></script>
+<script src="database.js"></script>
+<script src="seed.js"></script>
+<script src="services.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+<script src="store.js"></script>
+</body>
+</html>
