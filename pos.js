@@ -41,7 +41,7 @@ Views.kasir = {
         <header><h2>Keranjang Transaksi</h2><button class="linklike danger-text" data-act="pos-clear">Hapus semua</button></header>
         <ul class="pos-lines" id="pos-lines"></ul>
         <div class="field"><label for="pos-disc">Diskon (Rp)</label><input id="pos-disc" type="number" min="0" inputmode="numeric" value="${esc(POS.discount)}"></div>
-        <div class="tabs">${['Tunai', 'Transfer', 'QRIS'].map(m => `<button class="${POS.method === m ? 'on' : ''}" data-act="pos-method" data-value="${m}">${m === 'QRIS' ? 'QRIS (simulasi)' : m}</button>`).join('')}</div>
+        <div class="tabs">${['Tunai', 'Transfer', 'QRIS'].map(m => `<button class="${POS.method === m ? 'on' : ''}" data-act="pos-method" data-value="${m}">${m === 'Tunai' ? 'Cash' : m}</button>`).join('')}</div><div id="qris-box" ${POS.method === 'QRIS' ? '' : 'hidden'}><img class="qris" src="./assets/qris.webp" alt="QRIS RIKI HERMAWAN, DIGITAL &amp; KREATIF"><p class="sm muted">Cek dana sudah masuk sebelum memproses transaksi.</p></div>
         <div id="cash-box"><div class="field"><label for="pos-cash">Uang diterima (Rp)</label><input id="pos-cash" type="number" min="0" inputmode="numeric" value="${esc(POS.cash)}"></div>
           <div class="row quick-cash"><button data-act="pos-cash" data-value="pas">Uang pas</button>${[20000, 50000, 100000].map(n => `<button data-act="pos-cash" data-value="${n}">${n / 1000}rb</button>`).join('')}</div></div>
         <div id="pos-sum"></div>
@@ -72,7 +72,7 @@ Actions['pos-dec'] = el => { if (UI.attempt(() => PosCart.add(el.dataset.id, -1,
 Actions['pos-remove'] = el => { UI.attempt(() => PosCart.set(el.dataset.id, 0)); posCart(); };
 Actions['pos-clear'] = () => { if (PosCart.count()) UI.confirm('Kosongkan keranjang transaksi?', () => { PosCart.clear(); POS.discount = POS.cash = ''; App.render(); }); };
 Actions['pos-cat'] = el => { POS.cat = el.dataset.value; document.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', b === el)); posGrid(); };
-Actions['pos-method'] = el => { POS.method = el.dataset.value; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); posSummary(); };
+Actions['pos-method'] = el => { POS.method = el.dataset.value; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); document.getElementById('qris-box').hidden = POS.method !== 'QRIS'; posSummary(); };
 Actions['pos-cash'] = el => { POS.cash = String(el.dataset.value === 'pas' ? posTotals().total : Number(el.dataset.value)); document.getElementById('pos-cash').value = POS.cash; posSummary(); };
 Actions['pos-jump'] = () => document.getElementById('pos-pay').scrollIntoView({ behavior: 'smooth' });
 Actions['pos-pay'] = () => {
@@ -93,11 +93,32 @@ function receiptHTML(t) {
     ${line('No', esc(t.transactionNumber))}${line('Waktu', tglJam(t.createdAt))}${line('Kasir', esc(t.cashierName))}${t.status === 'dibatalkan' ? '<div class="r-center"><b>*** DIBATALKAN ***</b></div>' : ''}<hr>
     ${t.items.map(i => `<div>${esc(i.name)}</div>${line(`${i.qty} x ${rupiah(i.price)}`, rupiah(i.price * i.qty))}`).join('')}<hr>
     ${line('Subtotal', rupiah(t.subtotal))}${line('Diskon', rupiah(t.discount))}${t.tax ? line('Pajak', rupiah(t.tax)) : ''}${t.deliveryFee ? line('Ongkir', rupiah(t.deliveryFee)) : ''}${line('TOTAL', rupiah(t.total), 'r-total')}
-    ${line(`Bayar (${esc(t.paymentMethod)})`, rupiah(t.cashReceived))}${line('Kembalian', rupiah(t.change))}<hr>
-    <div class="r-center">${esc(s.receiptFooter)}</div></div>`;
+    ${line(`Bayar (${esc(t.paymentMethod)})`, rupiah(t.cashReceived ?? t.total))}${line('Kembalian', rupiah(t.change || 0))}<hr>
+    <div class="r-center">${esc(s.receiptFooter)}<div class="r-dev">Sistem developer benyoriki.com</div></div></div>`;
 }
+/** Struk ESC/POS untuk printer thermal Bluetooth lewat aplikasi RawBT (Android). */
+function receiptESC(t) {
+  const s = DB.settings(), br = DB.find('branches', t.branchId) || {}, W = s.receiptWidth === '80' ? 48 : 32;
+  const clean = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7e]/g, '');
+  const wrap = v => clean(v).match(new RegExp(`.{1,${W}}`, 'g')) || [''];
+  const txt = v => wrap(v).join('\n') + '\n';
+  const row = (a, b) => { a = clean(a); b = clean(b); return a.length + b.length < W ? a + ' '.repeat(W - a.length - b.length) + b + '\n' : txt(a) + b.padStart(W) + '\n'; };
+  const rp = v => rupiah(v).replace(/\u00a0/g, ' '), hr = '-'.repeat(W) + '\n';
+  const center = '\x1ba\x01', left = '\x1ba\x00', bold = '\x1bE\x01', normal = '\x1bE\x00', tall = '\x1d!\x01', small = '\x1d!\x00';
+  return '\x1b@' + center + bold + tall + txt(s.storeName) + small + normal + txt(br.address || s.address) + txt('WA ' + (br.whatsapp || s.whatsapp)) + left + hr
+    + row('No', t.transactionNumber) + row('Waktu', tglJam(t.createdAt)) + row('Kasir', t.cashierName) + (t.status === 'dibatalkan' ? txt('*** DIBATALKAN ***') : '') + hr
+    + t.items.map(i => txt(i.name) + row(`  ${i.qty} x ${rp(i.price)}`, rp(i.price * i.qty))).join('') + hr
+    + row('Subtotal', rp(t.subtotal)) + row('Diskon', rp(t.discount || 0)) + (t.tax ? row('Pajak', rp(t.tax)) : '') + (t.deliveryFee ? row('Ongkir', rp(t.deliveryFee)) : '')
+    + bold + tall + row('TOTAL', rp(t.total)) + small + normal
+    + row('Bayar (' + (t.paymentMethod === 'Tunai' ? 'Cash' : t.paymentMethod) + ')', rp(t.cashReceived ?? t.total)) + row('Kembalian', rp(t.change || 0)) + hr
+    + center + txt(s.receiptFooter) + bold + txt('Sistem developer benyoriki.com') + normal + left + '\n\n\n\x1dVB\x00';
+}
+Actions['print-bt'] = el => {
+  const t = DB.find('transactions', el.dataset.id);
+  if (t) location.href = 'rawbt:base64,' + btoa(receiptESC(t));
+};
 function showReceipt(t) {
-  UI.modal('Struk', `${receiptHTML(t)}<div class="row end"><button class="btn ghost" data-act="close">Selesai</button><button class="btn primary" data-act="print" data-id="${esc(t.id)}">${Icons('printer')} Cetak</button></div>`);
+  UI.modal('Struk', `${receiptHTML(t)}<div class="row end"><button class="btn ghost" data-act="close">Selesai</button><button class="btn accent" data-act="print-bt" data-id="${esc(t.id)}">Cetak Bluetooth</button><button class="btn primary" data-act="print" data-id="${esc(t.id)}">${Icons('printer')} Cetak</button></div>`);
 }
 Actions.receipt = el => { const t = DB.find('transactions', el.dataset.id); if (t) showReceipt(t); };
 Actions.print = el => {

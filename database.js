@@ -68,8 +68,9 @@ const Store = {
   },
   set(key, value) {
     const v = JSON.stringify(value);
-    if (!Safe.save(PREFIX + key, v)) Safe.saveTemp(PREFIX + key, v);
-    return true;
+    if (Safe.save(PREFIX + key, v)) return true;
+    Safe.saveTemp(PREFIX + key, v);
+    return false; // false = hanya sementara
   },
   remove(key) { Safe.remove(PREFIX + key); }
 };
@@ -173,10 +174,16 @@ const DB = (() => {
 
   function persist(state) {
     const json = JSON.stringify(state);
-    if (Safe.save(DB_KEY, json)) { volatile = false; return; }
-    if (volatile) { Safe.saveTemp(DB_KEY, json); return; }
+    if (volatile) {
+      // Data permanen lama tidak ditimpa tanpa persetujuan (lihat makePermanent).
+      let old = null;
+      try { old = localStorage.getItem(DB_KEY); } catch (e) { /* diblokir */ }
+      if (old === null && Safe.save(DB_KEY, json)) { volatile = false; return; }
+      Safe.saveTemp(DB_KEY, json); return;
+    }
+    if (Safe.save(DB_KEY, json)) return;
     document.dispatchEvent(new CustomEvent('db:full'));
-    throw new Error('Penyimpanan browser penuh. Data TIDAK disimpan. Hapus foto unggahan atau unduh backup lalu bersihkan data.');
+    throw new Error('Penyimpanan browser penuh atau diblokir. Data TIDAK disimpan. Unduh backup, lalu kosongkan ruang.');
   }
 
   /** Saat pertama dibuka: jika tidak bisa disimpan, website tetap jalan sementara. */
@@ -234,7 +241,24 @@ const DB = (() => {
     return { status, label, ...p };
   }
   /** Hanya dipanggil setelah pengguna setuju menimpa data permanen lama. */
-  const makePermanent = () => Safe.save(DB_KEY, JSON.stringify(load())) && !(volatile = false);
+  /** Tulis, baca ulang, cocokkan. Hanya dipanggil setelah pengguna setuju. */
+  function makePermanent() {
+    const json = JSON.stringify(load());
+    const size = `Ukuran database ${Math.round(json.length / 1024)} rb karakter, foto unggahan: ${json.split('data:image').length - 1}.`;
+    try {
+      localStorage.setItem(DB_KEY, json);
+      if (localStorage.getItem(DB_KEY) !== json) return { ok: false, reason: 'Hasil baca ulang tidak cocok. ' + size };
+    } catch (e) {
+      const full = e.name === 'QuotaExceededError';
+      return { ok: false, reason: `${full ? 'Kuota penuh. Unduh backup, lalu hapus foto unggahan atau data situs lain di domain ini.' : 'Akses diblokir browser. Izinkan data situs dan jangan pakai mode samaran.'} (${e.name}) ${size}` };
+    }
+    Safe.save(DB_KEY, json); // membersihkan salinan sementara
+    volatile = false;
+    return { ok: true };
+  }
+  // Tab lain mengubah data: baca ulang agar tidak menimpa dengan cache lama.
+  addEventListener('storage', e => { if (e.key === DB_KEY) cache = null; });
+
 
   function exportJSON() { return JSON.stringify({ app: 'WARUNG_SEMBAKO', exportedAt: new Date().toISOString(), data: load() }); }
 

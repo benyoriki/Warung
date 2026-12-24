@@ -17,6 +17,9 @@ bootApp(() => {
   document.getElementById('show').addEventListener('change', e => { pw.type = e.target.checked ? 'text' : 'password'; });
   document.getElementById('login').addEventListener('submit', e => {
     e.preventDefault();
-    if (UI.attempt(() => Auth.login(email.value, pw.value))) location.href = './admin.html';
+    const btn = e.target.querySelector('button'), err = document.getElementById('err');
+    btn.disabled = true; btn.textContent = 'Memeriksa…'; err.textContent = '';
+    try { Auth.login(email.value, pw.value); location.href = './admin.html'; }
+    catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Masuk'; }
   });
 });

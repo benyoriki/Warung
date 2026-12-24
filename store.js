@@ -175,7 +175,7 @@
       <fieldset class="full"><legend>Pengambilan barang</legend>${opt('fulfillmentType', 'Ambil Sendiri', 'Ambil sendiri di toko', true)}${s.deliveryEnabled ? opt('fulfillmentType', 'Pengantaran', `Pengantaran (+${rupiah(s.deliveryFee)})`) : ''}</fieldset>
       <div class="field full" id="addr-field" hidden><label for="co-addr">Alamat lengkap</label><textarea id="co-addr" name="address" rows="2">${esc(c ? c.address : saved.address || '')}</textarea></div>
       <div class="field full"><label for="co-note">Catatan pesanan (opsional)</label><input id="co-note" name="note"></div>
-      <fieldset class="full"><legend>Metode pembayaran</legend>${opt('paymentMethod', 'Tunai', 'Tunai', true)}${opt('paymentMethod', 'Transfer', 'Transfer bank')}${opt('paymentMethod', 'QRIS', 'QRIS (simulasi)')}</fieldset>
+      <fieldset class="full"><legend>Metode pembayaran</legend>${opt('paymentMethod', 'Tunai', 'Cash (tunai)', true)}${opt('paymentMethod', 'Transfer', 'Transfer bank')}${opt('paymentMethod', 'QRIS', 'QRIS')}</fieldset>
       <p class="full muted sm" id="pay-note"></p>
       <div class="full" id="co-sum"></div>
       <button class="btn accent lg full" type="submit">Buat Pesanan</button></form>`, { wide: true, id: 'checkout' });
@@ -184,7 +184,7 @@
       const delivery = form.fulfillmentType.value === 'Pengantaran';
       const sub = CustomerCart.subtotal(), t = Sales.totals(sub, 0, s.taxPercent, delivery ? Number(s.deliveryFee) : 0);
       $('addr-field').hidden = !delivery;
-      $('pay-note').textContent = { Tunai: 'Bayar saat barang diambil atau diterima.', Transfer: 'Nomor rekening akan dikirim toko lewat WhatsApp.', QRIS: 'Simulasi: tidak ada pembayaran sungguhan yang diproses.' }[form.paymentMethod.value];
+      $('pay-note').textContent = { Tunai: 'Bayar saat barang diambil atau diterima.', Transfer: 'Nomor rekening akan dikirim toko lewat WhatsApp.', QRIS: 'Kode QRIS tampil setelah pesanan dibuat. Pembayaran dicek manual oleh toko.' }[form.paymentMethod.value];
       $('co-sum').innerHTML = `<div class="sum"><span>Subtotal</span><b>${rupiah(sub)}</b></div>${t.tax ? `<div class="sum"><span>Pajak</span><b>${rupiah(t.tax)}</b></div>` : ''}<div class="sum"><span>Ongkir</span><b>${rupiah(t.deliveryFee)}</b></div><div class="sum total"><span>Total</span><b>${rupiah(t.total)}</b></div>`;
     };
     form.addEventListener('change', e => {
@@ -217,7 +217,7 @@
   }
   function success(o) {
     UI.closeAll();
-    UI.modal('Pesanan Diterima', `<div class="center"><div class="tick">${Icons('check', 34)}</div><p>Nomor pesanan Anda</p><h2>${esc(o.orderId)}</h2>${o.paymentMethod === 'QRIS' ? `${fakeQR(o.orderId)}<p class="danger-text sm"><b>SIMULASI QRIS</b> — bukan kode pembayaran sungguhan.</p>` : ''}</div>${orderCard(o)}`, { id: 'success' });
+    UI.modal('Pesanan Diterima', `<div class="center"><div class="tick">${Icons('check', 34)}</div><p>Nomor pesanan Anda</p><h2>${esc(o.orderId)}</h2>${o.paymentMethod === 'QRIS' ? `<img class="qris" src="./assets/qris.webp" alt="QRIS RIKI HERMAWAN, DIGITAL &amp; KREATIF"><p>Bayar <b>${rupiah(o.grandTotal)}</b> a.n. RIKI HERMAWAN, DIGITAL &amp; KREATIF, lalu kirim bukti bayar ke WhatsApp toko.</p><a class="btn outline" href="./assets/qris.webp" download="qris.webp">Simpan gambar QRIS</a>` : ''}</div>${orderCard(o)}`, { id: 'success' });
   }
   function fakeQR(seed) {
     let h = 0; for (const c of seed) h = (h * 33 + c.charCodeAt(0)) >>> 0;

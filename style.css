@@ -215,3 +215,20 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); width: 1
 .site-header { position: sticky; top: 0; z-index: 30; }
 @media (max-width: 600px) { .topline { display: none; } }
 .temp-note [data-save] { white-space: nowrap; font-weight: 700; }
+
+/* 2.1 */
+.thumb img { filter: drop-shadow(0 8px 8px #064e3b26); }
+.hero { box-shadow: 0 14px 34px #064e3b1f; }
+.section-head h2 { border-left: 5px solid #f97316; padding-left: 10px; }
+.temp-note { flex-wrap: wrap; }
+@media (orientation: portrait) and (pointer: coarse) and (min-width: 700px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rail { grid-auto-columns: calc((100% - 24px) / 2.6); }
+  .card h3 { font-size: 18px; } .price b { font-size: 24px; } .card .muted { font-size: 15px; }
+  .card .btn { min-height: 48px; font-size: 17px; }
+}
+
+.brand a { text-decoration: none; } .brand small { white-space: nowrap; }
+.brand small .dev { color: #c2410c; font-weight: 700; display: inline-block; padding: 4px 0; }
+[data-theme=dark] .brand small .dev { color: #fb923c; }
+.qris { display: block; width: min(300px, 100%); margin: 8px auto; border-radius: 12px; background: #fff; }

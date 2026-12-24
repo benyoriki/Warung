@@ -1,5 +1,6 @@
 /* Loading screen minimal 4 detik tiap pemuatan dokumen; tidak memblokir inisialisasi. */
 (() => {
+  if (document.getElementById('splash')) return;
   const el = document.createElement('div');
   el.id = 'splash';
   el.innerHTML = `<style>#splash{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center;color:#fff;background:#065f46;font-family:system-ui,sans-serif}
@@ -25,5 +26,5 @@
     removeEventListener('error', onError);
     setTimeout(() => el.remove(), failed ? 3000 : 0);
   }, 50);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();

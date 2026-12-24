@@ -196,10 +196,16 @@ function bootApp(start) {
       const n = document.createElement('div');
       n.className = 'temp-note';
       const info = DB.storageInfo();
-      n.innerHTML = `<span><b>${info.label}.</b> Data belum tersimpan permanen${info.error ? ' (' + info.error + ')' : ''}. Unduh backup sebelum menutup tab.</span><button type="button" data-save>Simpan permanen</button><button type="button" aria-label="Tutup">✕</button>`;
+      n.innerHTML = `<span><b>${info.label}.</b> Data belum tersimpan permanen${info.error ? ' (' + info.error + ')' : ''}. Unduh backup sebelum menutup tab.</span><button type="button" data-backup>Unduh backup</button><button type="button" data-save>Simpan permanen</button><button type="button" aria-label="Tutup">✕</button>`;
+      n.querySelector('[data-backup]').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([DB.exportJSON()], { type: 'application/json' }));
+        a.download = 'backup-warung-sembako.json'; a.click();
+      };
       n.querySelector('[data-save]').onclick = () => {
         if (!confirm('Ganti data permanen lama dengan data yang tampil sekarang?')) return;
-        if (DB.makePermanent()) location.reload(); else alert('Masih gagal: penyimpanan penuh atau diblokir.');
+        const r = DB.makePermanent();
+        if (r.ok) { n.remove(); alert('Penyimpanan permanen aktif.'); location.reload(); } else alert(r.reason);
       };
       n.querySelector('[aria-label=Tutup]').onclick = () => n.remove();
       document.body.appendChild(n);

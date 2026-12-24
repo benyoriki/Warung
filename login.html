@@ -16,14 +16,14 @@
   <section class="login-brand"><img id="logo" alt="" width="72" height="72"><h1 class="store-name">Warung Sembako</h1><p id="tagline"></p><ul><li>Kasir &amp; struk thermal</li><li>Gudang &amp; stok per cabang</li><li>Laporan omzet, laba, dan kas</li></ul></section>
   <section class="login-card">
     <h2>Login Petugas</h2>
+    <p id="err" class="danger-text" role="alert"></p>
     <form id="login" class="grid-form">
       <div class="field full"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field full"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"></div>
       <label class="check full"><input type="checkbox" id="show"> Tampilkan password</label>
       <button class="btn primary lg full">Masuk</button>
     </form>
-    <h4>Akun demo (klik untuk mengisi)</h4>
-    <div id="demo" class="demo"></div>
+    <details class="demo-box"><summary>Akun demo (ketuk untuk mengisi)</summary><div id="demo" class="demo"></div></details>
     <p class="muted sm">Login ini hanya <b>simulasi untuk demo lokal</b>, bukan sistem keamanan produksi.</p>
     <a href="./index.html">← Kembali ke toko</a>
   </section>
