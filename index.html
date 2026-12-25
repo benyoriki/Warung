@@ -32,11 +32,13 @@
   <div class="wrap head-row">
     <div class="brand"><a href="#" data-act="home" aria-label="Beranda"><img id="logo" alt="" width="44" height="44"></a><span><a href="#" data-act="home"><b class="store-name">Warung Sembako</b></a><small>Minimarket UMKM · <a class="dev" href="https://benyoriki.com" target="_blank" rel="noopener">benyoriki.com</a></small></span></div>
     <form class="search" role="search" id="search-form">
-      <input type="search" id="q" placeholder="Cari beras, minyak, mie instan…" autocomplete="off" aria-label="Cari produk" list="q-list"><datalist id="q-list"></datalist>
+      <input type="search" id="q" placeholder="Cari beras, minyak, mie instan…" autocomplete="off" aria-label="Cari produk">
       <button type="submit" aria-label="Cari"></button>
     </form>
+    <div class="suggest" id="suggest" hidden></div>
     <div class="head-actions">
       <button type="button" class="install-btn" id="install" aria-label="Instal aplikasi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m-5-4 5 5 5-5M5 20h14"/></svg><span>Instal</span></button>
+      <button type="button" class="icon-btn search-toggle" id="search-toggle" aria-label="Cari produk" aria-controls="search-form" aria-expanded="false"></button>
       <button class="icon-btn" data-act="theme" aria-label="Ganti tema terang/gelap"></button>
       <button class="head-link" data-act="account"><span id="ic-user"></span><span id="account-label">Masuk</span></button>
       <button class="icon-btn cart-btn" data-act="cart" aria-label="Keranjang"><span id="ic-cart"></span><b class="count" id="cart-count" hidden></b></button>

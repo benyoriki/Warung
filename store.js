@@ -267,12 +267,23 @@
 
   // Saran pencarian (riwayat + produk) dan status penyimpanan.
   function initExtras() {
-    const q = document.getElementById('q'), list = document.getElementById('q-list');
+    const q = document.getElementById('q'), box = document.getElementById('suggest');
+    const hide = () => { box.hidden = true; };
+    // Saran ringkas: maksimal 5, hanya setelah pengguna mengetik.
     const fill = () => {
-      const words = [...Store.get('search_history', []), 'Beras', 'Minyak goreng', 'Mie instan', ...Catalog.sellable().map(p => p.name)];
-      list.innerHTML = [...new Set(words)].map(w => `<option value="${esc(w)}"></option>`).join('');
+      const t = q.value.trim().toLowerCase();
+      const words = t ? [...new Set([...Store.get('search_history', []), ...Catalog.sellable().map(p => p.name)])].filter(w => w.toLowerCase().includes(t)).slice(0, 5) : [];
+      box.innerHTML = words.map(w => `<button type="button">${esc(w)}</button>`).join('');
+      box.hidden = !words.length;
     };
-    q.addEventListener('focus', fill);
+    q.addEventListener('input', fill);
+    q.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (b) { q.value = b.textContent; document.getElementById('search-form').requestSubmit(); }
+    });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('#suggest, #search-form')) hide(); });
+    document.getElementById('search-form').addEventListener('submit', hide);
     document.getElementById('search-form').addEventListener('submit', () => {
       const v = q.value.trim();
       if (v) Store.set('search_history', [v, ...Store.get('search_history', []).filter(x => x !== v)].slice(0, 6));
@@ -337,6 +348,17 @@
       clearTimeout(t);
       t = setTimeout(() => { state.q = e.target.value.trim(); state.limit = 24; renderCatalog(); }, 180);
     });
+    const toggle = $('search-toggle'), header = document.querySelector('.site-header');
+    const showSearch = open => {
+      header.classList.toggle('searching', open);
+      toggle.setAttribute('aria-expanded', open);
+      toggle.classList.toggle('has-query', !open && !!$('q').value.trim());
+      if (open) $('q').focus();
+    };
+    toggle.innerHTML = Icons('search');
+    toggle.onclick = () => showSearch(!header.classList.contains('searching'));
+    $('q').addEventListener('keydown', e => { if (e.key === 'Escape') { showSearch(false); toggle.focus(); } });
+    $('search-form').addEventListener('submit', () => showSearch(false));
     $('search-form').addEventListener('submit', e => { e.preventDefault(); state.q = $('q').value.trim(); $('q').blur(); goCatalog(); });
     [['f-cat', 'cat'], ['f-price', 'price'], ['f-sort', 'sort']].forEach(([id, k]) => $(id).addEventListener('change', e => { state[k] = e.target.value; state.limit = 24; renderCatalog(); }));
     [['f-promo', 'promo'], ['f-stock', 'stock']].forEach(([id, k]) => $(id).addEventListener('change', e => { state[k] = e.target.checked; state.limit = 24; renderCatalog(); }));

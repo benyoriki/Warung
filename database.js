@@ -24,7 +24,13 @@ const Safe = (() => {
     /** Salinan sementara dipindah ke localStorage bila tidak menimpa data lain. */
     promote(k) {
       const t = temp(k);
-      try { if (t !== null && localStorage.getItem(k) === null) { localStorage.setItem(k, t); dropTemp(k); } } catch (e) { /* tetap sementara */ }
+      try {
+        if (t === null) return;
+        const old = localStorage.getItem(k);
+        if (old === null) localStorage.setItem(k, t);
+        else if (old !== t) return; // berbeda: jangan timpa tanpa persetujuan
+        dropTemp(k);
+      } catch (e) { /* tetap sementara */ }
     },
     status(k) {
       if (mem.has(k)) return 'memory';

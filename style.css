@@ -239,3 +239,54 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); width: 1
 .brand img { flex-shrink: 0; }
 @media (max-width: 600px) { .install-btn { width: 36px; padding: 0; justify-content: center; flex-shrink: 0; } .install-btn span { display: none; } }
 @media (max-width: 360px) { .brand small { display: none; } .head-actions { gap: 0; } }
+
+/* 3.0: status penyimpanan menyatu dengan halaman, tidak menutupi apa pun */
+.temp-note { position: static !important; transform: none !important; width: auto !important; max-width: none !important; margin: 8px; font-size: 13px; }
+/* 3.0: kartu konsisten */
+.card { min-width: 0; }
+.card h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; min-height: 2.7em; overflow-wrap: anywhere; }
+.card .price { flex-wrap: wrap; }
+/* 3.0: rel jadi grid utuh di HP (tidak ada kartu terpotong) */
+@media (max-width: 699px), (orientation: portrait) and (pointer: coarse) and (max-width: 1100px) {
+  .rail { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
+  .rail > :nth-child(n+5) { display: none; }
+}
+@media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) and (pointer: coarse) {
+  .rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rail > :nth-child(n+4) { display: none; }
+}
+@media (min-width: 1500px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.toast::before { content: "✓ "; } .toast.error::before { content: "✕ "; } .toast.info::before { content: "ℹ "; }
+#splash .deco { position: absolute; font-size: 56px; opacity: .14; }
+
+/* 3.0: di HP kolom cari disembunyikan sampai ikon diketuk */
+.search-toggle { display: none; position: relative; }
+@media (max-width: 760px) {
+  .search-toggle { display: inline-grid; place-items: center; }
+  .site-header .search { display: none; }
+  .site-header.searching .search { display: flex; }
+  .search-toggle[aria-expanded=true] { color: var(--primary); }
+  .search-toggle.has-query::after { content: ""; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #f97316; }
+}
+
+/* 3.0.2: saran ringkas, logo tidak menyusut, bingkai ganda hilang */
+.site-header .search input[type=search] { border: 0; border-radius: 0; }
+.suggest { position: absolute; top: calc(100% - 6px); left: 12px; right: 12px; max-width: 640px; margin-inline: auto; max-height: 40vh; overflow-y: auto; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); }
+.suggest[hidden] { display: none; }
+.suggest button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 11px 14px; color: var(--text); font: inherit; }
+.suggest button:last-child { border-bottom: 0; }
+.brand { min-width: 0; }
+.brand > a { flex: none; }
+.brand > a img { max-width: none; }
+.brand > span { min-width: 0; }
+@media (max-width: 430px) {
+  .head-row { gap: 4px; }
+  .brand { gap: 6px; } .brand b { font-size: 16px; } .brand small { font-size: 10px; }
+  .head-actions { gap: 0; }
+}
+@media (max-width: 380px) { .brand small { display: none; } }
+@media (max-width: 430px) {
+  .head-row { padding-inline: 10px; }
+  .head-actions .icon-btn, .head-actions .install-btn { width: 34px; min-width: 34px; height: 36px; padding: 0; justify-content: center; }
+  .brand img { width: 34px; height: 34px; } .brand small { font-size: 9.5px; }
+}

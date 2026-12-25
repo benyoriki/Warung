@@ -192,7 +192,14 @@ function bootApp(start) {
       return;
     }
     UI.applyTheme();
-    if (DB.isVolatile()) {
+    const isAdmin = /admin/.test(location.pathname);
+    // Pelanggan: cukup pemberitahuan singkat sekali per tab, tanpa banner teknis.
+    if (DB.isVolatile() && !isAdmin) {
+      let seen = false;
+      try { seen = !!sessionStorage.getItem('warung_note'); sessionStorage.setItem('warung_note', '1'); } catch (e) { /* diblokir */ }
+      if (!seen) UI.toast('Data hanya tersimpan selama tab ini terbuka', 'info');
+    }
+    if (DB.isVolatile() && isAdmin) {
       const n = document.createElement('div');
       n.className = 'temp-note';
       const info = DB.storageInfo();
@@ -208,7 +215,7 @@ function bootApp(start) {
         if (r.ok) { n.remove(); alert('Penyimpanan permanen aktif.'); location.reload(); } else alert(r.reason);
       };
       n.querySelector('[aria-label=Tutup]').onclick = () => n.remove();
-      document.body.appendChild(n);
+      document.body.prepend(n);
     }
     start();
   });
