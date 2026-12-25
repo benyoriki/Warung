@@ -26,7 +26,7 @@ const Art = (() => {
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   const PALETTE = [['#dc2626', '#fef3c7'], ['#047857', '#ecfdf5'], ['#1d4ed8', '#dbeafe'], ['#ea580c', '#fff7ed'], ['#7c3aed', '#f3e8ff'], ['#be185d', '#fce7f3'], ['#b45309', '#fef9c3'], ['#0f766e', '#ccfbf1'], ['#b91c1c', '#ffffff'], ['#1e3a8a', '#fde68a']];
 
-  const LOGO_SVG = color => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${color}"/><path d="M9 29 32 10l23 19" fill="none" stroke="#fbbf24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 31h30l-3.500 20a3 3 0 0 1-3 2.500h-17a3 3 0 0 1-3-2.500z" fill="#fff"/><path d="M24 37v10M32 37v10M40 37v10" stroke="${color}" stroke-width="3.500" stroke-linecap="round"/></svg>`;
+  const LOGO_SVG = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d1fae5"/></linearGradient><linearGradient id="o" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fbbf24"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#ea580c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#b)"/><g transform="translate(256 256) scale(1.08) translate(-256 -261)"><path fill="#047857" d="M112 236 256 122l144 114v160a36 36 0 0 1-36 36H148a36 36 0 0 1-36-36Z"/><path fill="none" stroke="url(#o)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="M72 242 256 96l184 146"/><g fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M166 250h28l30 100h112l26-76H204"/></g><circle cx="236" cy="390" r="19" fill="#fbbf24"/><circle cx="322" cy="390" r="19" fill="#fbbf24"/></g></svg>`;
   const logo = () => { const s = DB.settings(); return s.logo || uri(LOGO_SVG(s.primaryColor)); };
 
   /** Teks label: maksimal 2 baris. */
@@ -108,7 +108,7 @@ const Art = (() => {
         return `${shape}<rect x="42" y="160" width="116" height="28" rx="7" fill="#047857"/>${t('SEGAR ' + (p.size || ''), 100, 179, 12, '#fff')}`;
       }
     };
-    return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="190" rx="66" ry="6" fill="#0f172a" opacity=".1"/>${(S[k] || S.pouch)()}</svg>`);
+    return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 12 168 186"><ellipse cx="100" cy="190" rx="66" ry="6" fill="#0f172a" opacity=".1"/>${(S[k] || S.pouch)()}</svg>`);
   }
 
   const memo = new Map();

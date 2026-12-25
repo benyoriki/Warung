@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Warung Sembako — Belanja Hemat, Lengkap, Praktis Setiap Hari</title>
 <meta name="description" content="Warung Sembako: beras, minyak, gula, mie instan, dan kebutuhan harian. Pesan online, ambil di toko atau diantar.">
+<link rel="canonical" href="https://benyoriki.github.io/Warung/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Warung Sembako">
+<meta property="og:locale" content="id_ID">
+<meta property="og:url" content="https://benyoriki.github.io/Warung/">
+<meta property="og:title" content="Warung Sembako — Belanja Hemat, Lengkap &amp; Praktis Setiap Hari">
+<meta property="og:description" content="🛒 Stok dapur habis? Beras, minyak, gula, telur, mie instan &amp; kebutuhan harian dengan harga bersahabat. Pesan dari HP, ambil di toko atau diantar. Belanja sekarang!">
+<meta property="og:image" content="https://benyoriki.github.io/Warung/assets/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="628">
+<meta property="og:image:alt" content="Warung Sembako, minimarket UMKM modern">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#047857">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -12,6 +25,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="store">
+<script src="pwa.js"></script>
 <script src="splash.js"></script>
 <header class="site-header">
   <div class="topline"><div class="wrap"><span id="hours"></span><span id="addr"></span></div></div>
@@ -22,6 +36,7 @@
       <button type="submit" aria-label="Cari"></button>
     </form>
     <div class="head-actions">
+      <button type="button" class="install-btn" id="install" aria-label="Instal aplikasi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m-5-4 5 5 5-5M5 20h14"/></svg><span>Instal</span></button>
       <button class="icon-btn" data-act="theme" aria-label="Ganti tema terang/gelap"></button>
       <button class="head-link" data-act="account"><span id="ic-user"></span><span id="account-label">Masuk</span></button>
       <button class="icon-btn cart-btn" data-act="cart" aria-label="Keranjang"><span id="ic-cart"></span><b class="count" id="cart-count" hidden></b></button>
