@@ -108,10 +108,16 @@ Actions.order = el => {
   const next = Sales.nextStatuses(o);
   UI.modal(o.orderId, `<p><b>${esc(o.customerName)}</b> • ${esc(o.whatsapp)}<br>${esc(o.fulfillmentType)} — ${esc(App.branchName(o.branchId))}${o.address ? '<br>' + esc(o.address) : ''}${o.note ? '<br><i>Catatan: ' + esc(o.note) + '</i>' : ''}</p>
     <ul class="mini">${o.items.map(i => `<li><span>${esc(i.name)} × ${i.qty}</span><span>${rupiah(i.lineTotal ?? i.price * i.qty)}</span></li>`).join('')}</ul>
-    <div class="sum total"><span>Total (${esc(o.paymentMethod)})</span><b>${rupiah(o.grandTotal)}</b></div><p>Status: ${statusPill(o.status)}</p>
+    <div class="sum total"><span>Total (${esc(o.paymentMethod)})</span><b>${rupiah(o.grandTotal)}</b></div><p>Status: ${statusPill(o.status)} • Pembayaran: <b>${Sales.payStatus(o)}</b></p>
+    ${o.history ? `<ul class="mini">${o.history.map(h => `<li><span>${esc(h.status)} (${esc(h.by)})</span><span>${tglJam(h.at)}</span></li>`).join('')}</ul>` : ''}
+    <div class="row">${o.paymentMethod !== 'Tunai' && !o.verified && !o.paid && o.status !== 'Dibatalkan' ? `<button class="btn sm accent" data-act="order-verify" data-id="${esc(o.id)}">Verifikasi pembayaran</button>` : ''}<button class="btn sm" data-act="order-print" data-id="${esc(o.id)}">Cetak nota</button></div>
     <div class="row">${next.map(s => `<button class="btn sm ${s === 'Dibatalkan' ? 'danger' : 'primary'}" data-act="order-status" data-id="${esc(o.id)}" data-value="${s}">${s}</button>`).join('')}</div>
     <p><a target="_blank" rel="noopener" href="${esc(Sales.waLink(o.whatsapp, `Halo ${o.customerName}, pesanan ${o.orderId} Anda berstatus: ${o.status}.`))}">Kabari pelanggan lewat WhatsApp →</a></p>`);
 };
+Actions['order-verify'] = el => UI.confirm('Sudah cek uang benar-benar masuk dengan nominal yang sesuai?', () => {
+  if (UI.attempt(() => Sales.verifyPayment(el.dataset.id, App.user), 'Pembayaran terverifikasi')) { UI.closeAll(); App.render(); }
+});
+Actions['order-print'] = el => Sales.printOrder(DB.find('orders', el.dataset.id));
 Actions['order-status'] = el => {
   const run = () => { if (UI.attempt(() => Sales.setOrderStatus(el.dataset.id, el.dataset.value, App.user), 'Status diperbarui')) { UI.closeAll(); App.render(); } };
   if (['Selesai', 'Dibatalkan'].includes(el.dataset.value)) UI.confirm(`Ubah status menjadi "${el.dataset.value}"? Status ini tidak dapat diubah lagi.`, run);

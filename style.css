@@ -290,3 +290,15 @@ input[type=radio], input[type=checkbox] { accent-color: var(--primary); width: 1
   .head-actions .icon-btn, .head-actions .install-btn { width: 34px; min-width: 34px; height: 36px; padding: 0; justify-content: center; }
   .brand img { width: 34px; height: 34px; } .brand small { font-size: 9.5px; }
 }
+
+/* 3.1: checkout & nota */
+.checkout { display: grid; gap: 16px; }
+.checkout aside { min-width: 0; }
+@media (min-width: 800px) { .checkout { grid-template-columns: 1.3fr 1fr; align-items: start; } .checkout aside { position: sticky; top: 0; } }
+#order-print { display: none; }
+@media print {
+  body > #order-print { display: block !important; max-width: 80mm; margin: 0 auto; color: #000; font-size: 12px; text-align: center; }
+  body:has(> #order-print) > :not(#order-print) { display: none !important; }
+  #order-print p { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; text-align: left; }
+  #order-print p span:last-child { text-align: right; }
+}

@@ -206,11 +206,14 @@ const Sales = {
   /** Pesanan online: stok dipesan (dikurangi) SATU KALI di sini. */
   createOrder(data) {
     return DB.tx(s => {
+      // Kunci idempoten: kirim ulang dari formulir yang sama tidak membuat pesanan baru.
+      const dup = data.checkoutKey && s.orders.find(o => o.checkoutKey === data.checkoutKey);
+      if (dup) return dup;
       const name = String(data.customerName || '').trim();
       let wa = String(data.whatsapp || '').replace(/\D/g, '');
       if (!name) fail('Nama pelanggan wajib diisi.');
       if (wa.startsWith('0')) wa = '62' + wa.slice(1);
-      if (wa.length < 10 || wa.length > 15) fail('Nomor WhatsApp tidak valid.');
+      if (!/^628\d{7,12}$/.test(wa)) fail('Nomor WhatsApp tidak valid. Contoh: 08123456789.');
       const delivery = data.fulfillmentType === 'Pengantaran';
       if (delivery && !s.settings.deliveryEnabled) fail('Pengantaran sedang tidak tersedia.');
       if (delivery && !String(data.address || '').trim()) fail('Alamat wajib diisi untuk pengantaran.');
@@ -219,7 +222,8 @@ const Sales = {
       if (subtotal < s.settings.minOrder) fail(`Minimal pembelian ${rupiah(s.settings.minOrder)}.`);
       const t = Sales.totals(subtotal, 0, s.settings.taxPercent, delivery ? Number(s.settings.deliveryFee) : 0);
       const orderId = nextNumber(s.orders, 'ORD', 'orderId');
-      const order = { id: DB.uid('O'), orderId, customerId: data.customerId || '', customerName: name, whatsapp: wa, address: delivery ? String(data.address).trim() : '', note: String(data.note || '').trim(), items: lines, subtotal, discount: 0, tax: t.tax, deliveryFee: t.deliveryFee, grandTotal: t.total, paymentMethod: data.paymentMethod, fulfillmentType: data.fulfillmentType, branchId: data.branchId, status: 'Pesanan masuk', stockApplied: true, paid: false, createdAt: new Date().toISOString() };
+      const order = { id: DB.uid('O'), orderId, customerId: data.customerId || '', customerName: name, whatsapp: wa, address: delivery ? String(data.address).trim() : '', note: String(data.note || '').trim(), items: lines, subtotal, discount: 0, tax: t.tax, deliveryFee: t.deliveryFee, grandTotal: t.total, paymentMethod: data.paymentMethod, fulfillmentType: data.fulfillmentType, branchId: data.branchId, status: 'Pesanan masuk', stockApplied: true, paid: false, createdAt: new Date().toISOString(), checkoutKey: data.checkoutKey || '' };
+      order.history = [{ status: order.status, at: order.createdAt, by: name }];
       s.orders.push(order);
       lines.forEach(l => Stock.apply(s, l.productId, order.branchId, -l.qty, { reason: 'Pesanan Online', docNumber: orderId }));
       Log.add(s, name, 'Pesanan baru ' + orderId);
@@ -236,7 +240,9 @@ const Sales = {
     DB.tx(s => {
       const o = s.orders.find(x => x.id === id) || fail('Pesanan tidak ditemukan.');
       if (!Sales.nextStatuses(o).includes(status)) fail('Perubahan status tidak diizinkan.');
+      if (status === 'Selesai' && o.paymentMethod !== 'Tunai' && !o.verified && !o.paid) fail('Verifikasi pembayaran dulu sebelum menyelesaikan pesanan.');
       o.status = status;
+      (o.history = o.history || []).push({ status, at: new Date().toISOString(), by: user.name });
       if (status === 'Dibatalkan' && o.stockApplied) {
         o.items.forEach(i => { if (s.products.some(p => p.id === i.productId)) Stock.apply(s, i.productId, o.branchId, i.qty, { reason: 'Pesanan Dibatalkan', docNumber: o.orderId, user: user.name }); });
         o.stockApplied = false;
@@ -250,6 +256,36 @@ const Sales = {
       Log.add(s, user.name, `Pesanan ${o.orderId}: ${status}`);
     });
   },
+  storeWa() {
+    const w = DB.settings().whatsapp;
+    return !w || w === '628111111111' ? '628988995637' : w; // ganti nomor contoh lama
+  },
+  payStatus(o) {
+    if (o.status === 'Dibatalkan') return o.verified ? 'Dibatalkan (cek pengembalian dana)' : 'Dibatalkan';
+    if (o.paid) return 'Lunas';
+    if (o.verified) return 'Pembayaran terverifikasi';
+    return o.paymentMethod === 'Tunai' ? 'Bayar di tempat' : 'Menunggu verifikasi';
+  },
+  verifyPayment(id, user) {
+    DB.tx(s => {
+      const o = s.orders.find(x => x.id === id) || fail('Pesanan tidak ditemukan.');
+      if (o.verified || o.paid || o.status === 'Dibatalkan' || o.paymentMethod === 'Tunai') fail('Pembayaran tidak dapat diverifikasi.');
+      o.verified = { at: new Date().toISOString(), by: user.name };
+      (o.history = o.history || []).push({ status: 'Pembayaran terverifikasi', at: o.verified.at, by: user.name });
+      Log.add(s, user.name, `Verifikasi pembayaran ${o.orderId}`);
+    });
+  },
+  printOrder(o) {
+    document.getElementById('order-print')?.remove();
+    const el = document.createElement('div'), line = (a, b) => `<p><span>${a}</span><span>${b}</span></p>`;
+    el.id = 'order-print';
+    el.innerHTML = `<img src="./assets/icon-192.png" alt="" width="56"><h3>${esc(DB.settings().storeName)}</h3>${line('No. Pesanan', esc(o.orderId))}${line('Tanggal', tglJam(o.createdAt))}${line('Pelanggan', esc(o.customerName))}<hr>
+      ${o.items.map(i => line(`${esc(i.name)}<br>${i.qty} × ${rupiah(i.lineTotal / i.qty)}`, rupiah(i.lineTotal))).join('')}<hr>
+      ${line('Subtotal', rupiah(o.subtotal))}${line('Diskon', rupiah(o.discount || 0))}${o.tax ? line('Pajak', rupiah(o.tax)) : ''}${line('Ongkir', rupiah(o.deliveryFee || 0))}${line('<b>TOTAL</b>', `<b>${rupiah(o.grandTotal)}</b>`)}<hr>
+      ${line('Metode', esc(o.paymentMethod))}${line('Pembayaran', Sales.payStatus(o))}${line('Status pesanan', esc(o.status))}`;
+    document.body.appendChild(el);
+    window.print();
+  },
   waLink(number, text) {
     let n = String(number || '').replace(/\D/g, '');
     if (n.startsWith('0')) n = '62' + n.slice(1);
@@ -257,7 +293,7 @@ const Sales = {
   },
   orderMessage(o) {
     return [`*PESANAN ${DB.settings().storeName.toUpperCase()}*`, `No: ${o.orderId}`, `Nama: ${o.customerName}`, `WA: ${o.whatsapp}`,
-      `Metode: ${o.fulfillmentType}${o.address ? ' - ' + o.address : ''}`, `Bayar: ${o.paymentMethod}`, '',
+      `Metode: ${o.fulfillmentType}${o.address ? ' - ' + o.address : ''}`, `Bayar: ${o.paymentMethod}`, `Status bayar: ${Sales.payStatus(o)}`, `Tanggal: ${tglJam(o.createdAt)}`, `Cabang: ${DB.find('branches', o.branchId)?.name || '-'}`, '',
       ...o.items.map(i => `• ${i.name} x${i.qty} = ${rupiah(i.lineTotal)}`), '',
       o.deliveryFee ? `Ongkir: ${rupiah(o.deliveryFee)}` : '', o.tax ? `Pajak: ${rupiah(o.tax)}` : '', `*Total: ${rupiah(o.grandTotal)}*`,
       o.note ? `Catatan: ${o.note}` : ''].filter((l, i) => l !== '' || i === 6).join('\n');

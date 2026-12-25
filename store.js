@@ -38,7 +38,7 @@
     $('tagline').textContent = s.tagline;
     $('f-addr').textContent = s.address;
     $('f-hours').textContent = 'Jam operasional ' + s.openHours;
-    $('wa-link').href = Sales.waLink(s.whatsapp, `Halo ${s.storeName}, saya mau bertanya.`);
+    $('wa-link').href = Sales.waLink(Sales.storeWa(), `Halo ${s.storeName}, saya mau bertanya.`);
     const c = Auth.customer();
     $('account-label').textContent = c ? c.name.split(' ')[0] : 'Masuk';
     $('f-cat').innerHTML = '<option value="">Semua kategori</option>' + Catalog.categories().map(x => `<option>${esc(x.name)}</option>`).join('');
@@ -168,7 +168,7 @@
     const s = DB.settings(), c = Auth.customer(), saved = Store.get('contact', {});
     UI.closeAll();
     const opt = (name, value, label, checked) => `<label class="radio"><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
-    const ov = UI.modal('Checkout', `<form id="checkout" class="grid-form">
+    const ov = UI.modal('Checkout', `<form id="checkout" class="checkout"><div class="grid-form">
       <div class="field"><label for="co-name">Nama pelanggan</label><input id="co-name" name="customerName" required value="${esc(c ? c.name : saved.name || '')}"></div>
       <div class="field"><label for="co-wa">Nomor WhatsApp</label><input id="co-wa" name="whatsapp" type="tel" required placeholder="0812…" value="${esc(c ? c.whatsapp : saved.whatsapp || '')}"></div>
       <div class="field full"><label for="co-branch">Cabang toko</label><select id="co-branch" name="branchId">${branches().map(b => `<option value="${esc(b.id)}" ${b.id === branchId() ? 'selected' : ''}>${esc(b.name)} — ${esc(b.address)}</option>`).join('')}</select></div>
@@ -177,14 +177,16 @@
       <div class="field full"><label for="co-note">Catatan pesanan (opsional)</label><input id="co-note" name="note"></div>
       <fieldset class="full"><legend>Metode pembayaran</legend>${opt('paymentMethod', 'Tunai', 'Cash (tunai)', true)}${opt('paymentMethod', 'Transfer', 'Transfer bank')}${opt('paymentMethod', 'QRIS', 'QRIS')}</fieldset>
       <p class="full muted sm" id="pay-note"></p>
-      <div class="full" id="co-sum"></div>
-      <button class="btn accent lg full" type="submit">Buat Pesanan</button></form>`, { wide: true, id: 'checkout' });
+      </div><aside><h4>Ringkasan pesanan</h4><ul class="lines">${CustomerCart.items(branchId()).map(i => `<li><img src="${esc(Art.product(i.product))}" alt=""><div><b>${esc(i.product.name)}</b><small class="muted">${i.qty} × ${rupiah(i.price)}</small></div><b>${rupiah(i.qty * i.price)}</b></li>`).join('')}</ul>
+      <div id="co-sum"></div>
+      <button class="btn accent lg full" type="submit">Buat Pesanan</button></aside></form>`, { wide: true, id: 'checkout' });
     const form = ov.querySelector('form');
+    const checkoutKey = Date.now().toString(36) + Math.random().toString(36).slice(2);
     const update = () => {
       const delivery = form.fulfillmentType.value === 'Pengantaran';
       const sub = CustomerCart.subtotal(), t = Sales.totals(sub, 0, s.taxPercent, delivery ? Number(s.deliveryFee) : 0);
       $('addr-field').hidden = !delivery;
-      $('pay-note').textContent = { Tunai: 'Bayar saat barang diambil atau diterima.', Transfer: 'Nomor rekening akan dikirim toko lewat WhatsApp.', QRIS: 'Kode QRIS tampil setelah pesanan dibuat. Pembayaran dicek manual oleh toko.' }[form.paymentMethod.value];
+      $('pay-note').textContent = { Tunai: 'Bayar saat barang diambil atau diterima.', Transfer: 'Minta nomor rekening ke toko lewat WhatsApp. Pembayaran dicek manual.', QRIS: 'Kode QRIS tampil setelah pesanan dibuat. Pembayaran dicek manual oleh toko.' }[form.paymentMethod.value];
       $('co-sum').innerHTML = `<div class="sum"><span>Subtotal</span><b>${rupiah(sub)}</b></div>${t.tax ? `<div class="sum"><span>Pajak</span><b>${rupiah(t.tax)}</b></div>` : ''}<div class="sum"><span>Ongkir</span><b>${rupiah(t.deliveryFee)}</b></div><div class="sum total"><span>Total</span><b>${rupiah(t.total)}</b></div>`;
     };
     form.addEventListener('change', e => {
@@ -194,7 +196,7 @@
     form.addEventListener('submit', e => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form));
-      const order = UI.attempt(() => Sales.createOrder({ ...d, customerId: c ? c.id : '', items: CustomerCart.items() }), 'Pesanan berhasil dibuat');
+      const order = UI.attempt(() => Sales.createOrder({ ...d, checkoutKey, customerId: c ? c.id : '', items: CustomerCart.items() }), 'Pesanan berhasil dibuat');
       if (!order) return;
       Store.set('contact', { name: d.customerName, whatsapp: d.whatsapp, address: d.address });
       Store.set('myorders', [order.id, ...Store.get('myorders', [])].slice(0, 50));
@@ -210,15 +212,22 @@
     const at = FLOW(o).indexOf(o.status);
     return `<div class="order"><div class="row between"><b>${esc(o.orderId)}</b><span class="pill ${o.status === 'Selesai' ? 'ok' : o.status === 'Dibatalkan' ? 'bad' : 'warn'}">${esc(o.status)}</span></div>
       ${o.status === 'Dibatalkan' ? '' : `<ol class="track">${FLOW(o).map((s, i) => `<li class="${i <= at ? 'done' : ''}">${s}</li>`).join('')}</ol>`}
+      <p>Pembayaran: <span class="pill ${o.paid || o.verified ? 'ok' : 'warn'}">${Sales.payStatus(o)}</span></p>
+      ${o.history ? `<ul class="mini">${o.history.map(h => `<li><span>${esc(h.status)}</span><span>${tglJam(h.at)}</span></li>`).join('')}</ul>` : ''}
+      <button type="button" class="btn outline block" data-print="${esc(o.id)}">Cetak / Simpan PDF</button>
       <small class="muted">${tglJam(o.createdAt)} • ${esc(o.fulfillmentType)} • ${esc(o.paymentMethod)}</small>
       <ul class="mini">${o.items.map(i => `<li><span>${esc(i.name)} × ${i.qty}</span><span>${rupiah(i.lineTotal)}</span></li>`).join('')}</ul>
       ${o.deliveryFee ? `<div class="sum"><span>Ongkir</span><span>${rupiah(o.deliveryFee)}</span></div>` : ''}<div class="sum total"><span>Total</span><b>${rupiah(o.grandTotal)}</b></div>
-      <a class="btn outline block" target="_blank" rel="noopener" href="${esc(Sales.waLink(DB.settings().whatsapp, Sales.orderMessage(o)))}">Kirim detail ke WhatsApp</a></div>`;
+      <a class="btn outline block" target="_blank" rel="noopener" href="${esc(Sales.waLink(Sales.storeWa(), Sales.orderMessage(o)))}">Kirim detail ke WhatsApp</a></div>`;
   }
   function success(o) {
     UI.closeAll();
-    UI.modal('Pesanan Diterima', `<div class="center"><div class="tick">${Icons('check', 34)}</div><p>Nomor pesanan Anda</p><h2>${esc(o.orderId)}</h2>${o.paymentMethod === 'QRIS' ? `<img class="qris" src="./assets/qris.webp" alt="QRIS RIKI HERMAWAN, DIGITAL &amp; KREATIF"><p>Bayar <b>${rupiah(o.grandTotal)}</b> a.n. RIKI HERMAWAN, DIGITAL &amp; KREATIF, lalu kirim bukti bayar ke WhatsApp toko.</p><a class="btn outline" href="./assets/qris.webp" download="qris.webp">Simpan gambar QRIS</a>` : ''}</div>${orderCard(o)}`, { id: 'success' });
+    UI.modal('Pesanan Diterima', `<div class="center"><div class="tick">${Icons('check', 34)}</div><p>Nomor pesanan Anda</p><h2>${esc(o.orderId)}</h2>${o.paymentMethod === 'QRIS' ? `<img class="qris" src="./assets/qris.webp" alt="QRIS RIKI HERMAWAN, DIGITAL &amp; KREATIF"><p>Bayar <b>${rupiah(o.grandTotal)}</b> a.n. RIKI HERMAWAN, DIGITAL &amp; KREATIF, lalu kirim bukti bayar ke WhatsApp toko. QRIS ini statis: ketik nominalnya sendiri.</p><a class="btn outline" href="./assets/qris.webp" download="qris.webp">Simpan gambar QRIS</a>` : ''}</div>${orderCard(o)}`, { id: 'success' });
   }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-print]');
+    if (b) Sales.printOrder(DB.find('orders', b.dataset.print));
+  });
   function fakeQR(seed) {
     let h = 0; for (const c of seed) h = (h * 33 + c.charCodeAt(0)) >>> 0;
     let cells = '';
@@ -230,7 +239,13 @@
     UI.closeAll();
     const c = Auth.customer(), mine = Store.get('myorders', []);
     const list = DB.get('orders').filter(o => mine.includes(o.id) || (c && o.customerId === c.id)).slice().reverse();
-    UI.modal('Pesanan Saya', list.length ? list.map(orderCard).join('') : UI.empty('Belum ada pesanan', 'Pesanan dari perangkat ini akan muncul di sini.'), { id: 'orders' });
+    const cards = l => l.length ? l.map(orderCard).join('') : UI.empty('Pesanan tidak ditemukan', 'Hanya pesanan yang tersimpan di perangkat ini yang bisa dicek.');
+    const ov = UI.modal('Cek Pesanan', `<form class="row" id="find"><input name="k" required placeholder="No. pesanan atau WhatsApp" aria-label="Nomor pesanan atau WhatsApp"><button class="btn primary">Cari</button></form><div id="found">${cards(list)}</div>`, { id: 'orders' });
+    ov.querySelector('#find').addEventListener('submit', e => {
+      e.preventDefault();
+      const k = e.target.k.value.trim().toUpperCase(), wa = k.replace(/[\s+-]/g, '').replace(/^0/, '62');
+      ov.querySelector('#found').innerHTML = cards(DB.get('orders').filter(o => o.orderId.toUpperCase() === k || o.whatsapp === wa).reverse());
+    });
   }
 
   function account() {
@@ -262,7 +277,7 @@
   }
   function about() {
     const s = DB.settings();
-    UI.modal('Tentang Kami', `<p>${esc(s.about)}</p><p><b>Alamat:</b> ${esc(s.address)}<br><b>Jam:</b> ${esc(s.openHours)}</p><h4>Cabang</h4><ul class="mini">${branches().map(b => `<li><span><b>${esc(b.name)}</b><br>${esc(b.address)}</span></li>`).join('')}</ul><a class="btn primary block" target="_blank" rel="noopener" href="${esc(Sales.waLink(s.whatsapp, 'Halo'))}">Hubungi via WhatsApp</a>`);
+    UI.modal('Tentang Kami', `<p>${esc(s.about)}</p><p><b>Alamat:</b> ${esc(s.address)}<br><b>Jam:</b> ${esc(s.openHours)}</p><h4>Cabang</h4><ul class="mini">${branches().map(b => `<li><span><b>${esc(b.name)}</b><br>${esc(b.address)}</span></li>`).join('')}</ul><a class="btn primary block" target="_blank" rel="noopener" href="${esc(Sales.waLink(Sales.storeWa(), 'Halo'))}">Hubungi via WhatsApp</a>`);
   }
 
   // Saran pencarian (riwayat + produk) dan status penyimpanan.

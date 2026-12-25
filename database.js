@@ -97,7 +97,7 @@ const DB = (() => {
   function defaultSettings() {
     return {
       storeName: 'Warung Sembako', tagline: 'Belanja Hemat, Lengkap, Praktis Setiap Hari.',
-      logo: '', address: 'Jl. Merdeka No. 1, Jakarta Pusat', whatsapp: '628111111111',
+      logo: '', address: 'Jl. Merdeka No. 1, Jakarta Pusat', whatsapp: '628988995637',
       openHours: '06.00 - 22.00', about: 'Warung Sembako adalah toko kebutuhan harian milik UMKM. Belanja dari rumah, ambil di toko atau diantar.',
       deliveryEnabled: true, deliveryFee: 10000, minOrder: 15000, taxPercent: 0,
       tobaccoEnabled: false, primaryColor: '#047857',
